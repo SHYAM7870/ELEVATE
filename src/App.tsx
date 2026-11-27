@@ -31,6 +31,7 @@ import {
   Volume2,
   Wifi,
   WifiOff,
+  X,
 } from 'lucide-react';
 import {
   NUTRITION_GUIDE,
@@ -140,6 +141,7 @@ export function App() {
   );
   const [deckIndex, setDeckIndex] = useState<number>(0);
   const [showStickyTicker, setShowStickyTicker] = useState<boolean>(false);
+  const [tickerDismissed, setTickerDismissed] = useState<boolean>(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const workoutDeckRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -196,6 +198,7 @@ export function App() {
     const obs = new IntersectionObserver(
       ([entry]) => {
         setShowStickyTicker(!entry.isIntersecting);
+        if (entry.isIntersecting) setTickerDismissed(false);
       },
       { threshold: 0.05 }
     );
@@ -612,24 +615,35 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${activeTimer && !focusSession ? 'has-timer-dock' : ''}`}>
       {toast && <div className="xp-toast">{toast}</div>}
 
       {/* STICKY LIVE MISSION TICKER WHEN SCROLLING */}
-      {showStickyTicker && !focusSession && (
+      {showStickyTicker && !tickerDismissed && !focusSession && (
         <div className="sticky-ticker">
           <div className="sticky-ticker-text">
             <span className="live-dot" />
-            <span>
+            <span className="sticky-ticker-label">
               {currentQuest.title} • {currentMinsLeft}m left
             </span>
           </div>
-          <button
-            className="btn-primary btn-sm"
-            onClick={() => startFocusLock(currentQuest)}
-          >
-            <Shield size={13} /> Focus
-          </button>
+          <div className="sticky-ticker-actions">
+            <button
+              className="btn-primary btn-sm"
+              style={{ minHeight: 34, padding: '5px 10px' }}
+              onClick={() => startFocusLock(currentQuest)}
+            >
+              <Shield size={13} /> Focus
+            </button>
+            <button
+              className="btn-icon"
+              style={{ width: 32, minWidth: 32, height: 32, minHeight: 32 }}
+              onClick={() => setTickerDismissed(true)}
+              aria-label="Hide floating mission bar"
+            >
+              <X size={14} />
+            </button>
+          </div>
         </div>
       )}
 
@@ -640,21 +654,15 @@ export function App() {
             <img
               src="/icon.svg"
               alt="Monarch System Logo"
-              style={{
-                width: 54,
-                height: 54,
-                borderRadius: 14,
-                boxShadow: '0 0 18px rgba(56, 189, 248, 0.25)',
-                flexShrink: 0,
-              }}
+              className="brand-logo"
             />
             <div className="rank-crest">{rankInfo.rank}</div>
-            <div>
+            <div className="brand-text">
               <div className="system-kicker">
                 {state.theme === 'dark'
                   ? 'SHADOW MONARCH SYSTEM'
                   : 'WHITE ROOM PROTOCOL'}{' '}
-                • MONTH {adaptive.monthNumber} / WEEK {adaptive.weekNumber}
+                • M{adaptive.monthNumber} / W{adaptive.weekNumber}
               </div>
               <h1 className="system-title">
                 Day {dayNum} / 60 ({adaptive.weekdayName}) — {rankInfo.title}
@@ -877,29 +885,33 @@ export function App() {
           className={`nav-tab ${tab === 'quests' ? 'active' : ''}`}
           onClick={() => setTab('quests')}
         >
-          <Clock size={16} />
-          <span>24h Missions</span>
+          <Clock size={17} />
+          <span className="nav-label-full">24h Missions</span>
+          <span className="nav-label-short">Missions</span>
         </button>
         <button
           className={`nav-tab ${tab === 'workout' ? 'active' : ''}`}
           onClick={() => setTab('workout')}
         >
-          <Dumbbell size={16} />
-          <span>Workout &amp; Diet</span>
+          <Dumbbell size={17} />
+          <span className="nav-label-full">Workout &amp; Diet</span>
+          <span className="nav-label-short">Workout</span>
         </button>
         <button
           className={`nav-tab ${tab === 'mentor' ? 'active' : ''}`}
           onClick={() => setTab('mentor')}
         >
-          <Sparkles size={16} />
-          <span>Mentor &amp; 60d Map</span>
+          <Sparkles size={17} />
+          <span className="nav-label-full">Mentor &amp; 60d Map</span>
+          <span className="nav-label-short">Mentor</span>
         </button>
         <button
           className={`nav-tab ${tab === 'sync' ? 'active' : ''}`}
           onClick={() => setTab('sync')}
         >
-          <Smartphone size={16} />
-          <span>Vivo T3 &amp; Shield</span>
+          <Smartphone size={17} />
+          <span className="nav-label-full">Vivo T3 &amp; Shield</span>
+          <span className="nav-label-short">Vivo T3</span>
         </button>
       </nav>
 
@@ -1047,9 +1059,9 @@ export function App() {
                 <strong>Mentor Protocol:</strong> {currentQuest.mentorTip}
               </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <div className="hero-actions">
                 <button
-                  className="btn-primary"
+                  className="btn-primary hero-actions-primary"
                   onClick={() => startFocusLock(currentQuest)}
                 >
                   <Shield size={16} />
@@ -1106,17 +1118,8 @@ export function App() {
               </div>
 
               {/* QUICK CUSTOM SPRINT SLIDER (5M - 90M) */}
-              <div
-                className="metric-box"
-                style={{
-                  marginTop: 12,
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  gap: 12,
-                }}
-              >
-                <div style={{ flex: '1 1 200px' }}>
+              <div className="metric-box sprint-box">
+                <div style={{ flex: '1 1 200px', width: '100%' }}>
                   <div className="metric-label" style={{ marginBottom: 6 }}>
                     Custom Sprint Timer: <strong style={{ color: 'var(--cyan)' }}>{customSprintMins} min</strong>
                   </div>
@@ -1220,7 +1223,7 @@ export function App() {
                       {state.bcaMetrics.dsaSolved} Solved
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div className="tracker-btn-row">
                     <button
                       className="btn-primary btn-sm"
                       onClick={() => adjustBcaMetric('dsaSolved', 1, '1 CODING DRILL')}
@@ -1243,7 +1246,7 @@ export function App() {
                       {state.bcaMetrics.projectCommits} Commits
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div className="tracker-btn-row">
                     <button
                       className="btn-primary btn-sm"
                       onClick={() =>
@@ -1268,7 +1271,7 @@ export function App() {
                       {state.bcaMetrics.mockInterviews} Drills
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div className="tracker-btn-row">
                     <button
                       className="btn-primary btn-sm"
                       onClick={() =>
@@ -1312,7 +1315,7 @@ export function App() {
               <div style={{ fontSize: 12.5, color: 'var(--muted)', marginBottom: 10 }}>
                 Drag slider or tap +0.5L. Supports muscle recovery &amp; clarity.
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div className="tracker-btn-row">
                 <button
                   className="btn-primary btn-sm"
                   onClick={() => adjustWater(0.5)}
@@ -1447,17 +1450,22 @@ export function App() {
                     }}
                   >
                     <div className="quest-row">
-                      <div style={{ flex: 1 }}>
-                        <div className="quest-time">
-                          {isNow && <span className="live-dot" />}
-                          {formatTime12h(q.startTime)} – {formatTime12h(q.endTime)}{' '}
-                          {isNow && '• LIVE NOW'} • +{q.xp} XP ({q.statBoost})
+                      <div className="quest-body">
+                        <div className="quest-meta-row">
+                          <span className="quest-time">
+                            {isNow && <span className="live-dot" />}
+                            {formatTime12h(q.startTime)} – {formatTime12h(q.endTime)}
+                            {isNow && ' • LIVE'}
+                          </span>
+                          <span className="quest-xp-badge">
+                            +{q.xp} XP • {q.statBoost}
+                          </span>
                         </div>
                         <div className="quest-title">{q.title}</div>
                         <p className="quest-sub">{q.subtitle}</p>
                       </div>
 
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <div className="quest-actions">
                         <button
                           className="btn-icon"
                           title="Edit start/end time"
@@ -1465,20 +1473,20 @@ export function App() {
                             isEditing ? setEditingQuestId(null) : openTimeEdit(q)
                           }
                         >
-                          <Edit3 size={14} />
+                          <Edit3 size={15} />
                         </button>
                         <button
                           className="btn-secondary btn-sm"
                           title="Open Full-Screen Focus Lockdown"
                           onClick={() => startFocusLock(q)}
                         >
-                          <Shield size={13} /> Focus
+                          <Shield size={14} /> Focus
                         </button>
                         <button
                           className="btn-secondary btn-sm"
                           onClick={() => startTimer(q.title, q.timerMinutes, q.id)}
                         >
-                          <Play size={13} /> {q.timerMinutes}m
+                          <Play size={14} /> {q.timerMinutes}m
                         </button>
                         <button
                           className={isDone ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
@@ -1830,14 +1838,16 @@ export function App() {
                       style={{ animationDelay: `${idx * 35}ms` }}
                     >
                       <div className="quest-row">
-                        <div>
-                          <div className="quest-time">
-                            TARGET: {ex.target} {ex.restSeconds > 0 ? `• REST: ${ex.restSeconds}s` : ''}
+                        <div className="quest-body">
+                          <div className="quest-meta-row">
+                            <span className="quest-time">
+                              TARGET: {ex.target} {ex.restSeconds > 0 ? `• REST: ${ex.restSeconds}s` : ''}
+                            </span>
                           </div>
                           <div className="quest-title">{ex.name}</div>
                           <p className="quest-sub">{ex.focusCue}</p>
                         </div>
-                        <div style={{ display: 'flex', gap: 6 }}>
+                        <div className="quest-actions" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
                           {ex.restSeconds > 0 && (
                             <button
                               className="btn-secondary btn-sm"
@@ -1845,14 +1855,14 @@ export function App() {
                                 startSecondsTimer(`Rest after ${ex.name}`, ex.restSeconds)
                               }
                             >
-                              <Clock size={13} /> {ex.restSeconds}s
+                              <Clock size={13} /> {ex.restSeconds}s Rest
                             </button>
                           )}
                           <button
                             className={checked ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
                             onClick={() => toggleWorkoutExercise(ex.id)}
                           >
-                            {checked ? 'Done' : 'Check'}
+                            {checked ? 'Done ✓' : 'Mark Done'}
                           </button>
                         </div>
                       </div>
@@ -2042,7 +2052,7 @@ export function App() {
                   onChange={(e) => saveReflection({ controlCheck: e.target.value })}
                 />
               </div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 12, color: 'var(--muted)' }}>Mental State:</span>
                 {(['Low', 'Steady', 'Locked In'] as const).map((level) => (
                   <button
