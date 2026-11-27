@@ -1335,6 +1335,42 @@ svg {
   border: 1px solid var(--rose);
 }
 
+/* SYSTEM UPDATE POPUP MODAL */
+.update-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--bg-overlay);
+  backdrop-filter: blur(14px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  animation: panelReveal 0.2s ease both;
+}
+
+.update-modal-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--emerald);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 14px 40px rgba(16, 185, 129, 0.22);
+}
+
+.update-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+@media (min-width: 420px) {
+  .update-modal-actions {
+    grid-template-columns: 1.4fr 1fr;
+  }
+}
+
 /* TACTILE SLIDE-TO-ACTIVATE TRACK */
 .slide-grid {
   display: grid;

@@ -161,6 +161,7 @@ export function App() {
   const [showStickyTicker, setShowStickyTicker] = useState<boolean>(false);
   const [tickerDismissed, setTickerDismissed] = useState<boolean>(false);
   const [updateAvailable, setUpdateAvailable] = useState<string | null>(null);
+  const [updateModalDismissed, setUpdateModalDismissed] = useState<boolean>(false);
   const [checkingUpdate, setCheckingUpdate] = useState<boolean>(false);
   const [expandedTips, setExpandedTips] = useState<Record<string, boolean>>({});
   const headerRef = useRef<HTMLElement | null>(null);
@@ -183,29 +184,45 @@ export function App() {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
     };
-    const onOnline = () => {
-      setIsOnline(true);
+    const runUpdateCheck = () => {
       checkForLiveUpdate().then((res) => {
         if (res.hasUpdate && res.latestVersion) {
-          setUpdateAvailable(res.latestVersion);
+          setUpdateAvailable((prev) => {
+            if (prev !== res.latestVersion) {
+              setUpdateModalDismissed(false);
+              sendSystemNotification(
+                'SYSTEM UPDATE AVAILABLE',
+                `Version ${res.latestVersion} is ready. Tap to update!`
+              );
+            }
+            return res.latestVersion;
+          });
         }
       });
     };
-    const onOffline = () => setIsOnline(false);
 
-    checkForLiveUpdate().then((res) => {
-      if (res.hasUpdate && res.latestVersion) {
-        setUpdateAvailable(res.latestVersion);
+    const onOnline = () => {
+      setIsOnline(true);
+      runUpdateCheck();
+    };
+    const onOffline = () => setIsOnline(false);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        runUpdateCheck();
       }
-    });
+    };
+
+    runUpdateCheck();
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
 
@@ -879,8 +896,66 @@ export function App() {
         </div>
       </header>
 
+      {/* POPUP MODAL WHEN AN UPDATE IS AVAILABLE */}
+      {updateAvailable && !updateModalDismissed && (
+        <div
+          className="update-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="System Update Available"
+        >
+          <div className="update-modal-card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <span className="pill emerald">
+                <Sparkles size={12} /> SYSTEM UPDATE AVAILABLE
+              </span>
+              <button
+                className="btn-icon"
+                style={{ width: 34, minWidth: 34, height: 34, minHeight: 34 }}
+                onClick={() => setUpdateModalDismissed(true)}
+                aria-label="Close update popup"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <h2 style={{ margin: '0 0 8px', fontSize: 21, fontWeight: 800 }}>
+              New Update Ready ({updateAvailable})
+            </h2>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: 'var(--text-soft)' }}>
+              A newer version of <strong>THE SYSTEM</strong> is live. Update now to apply
+              the latest fixes &amp; upgrades—your 60-day streak, XP, and daily tasks stay
+              100% safe.
+            </p>
+
+            <div className="update-modal-actions">
+              <button
+                className="btn-primary"
+                style={{ minHeight: 48 }}
+                onClick={() => {
+                  triggerHaptic([20, 20, 40]);
+                  applyLiveUpdateNow();
+                }}
+              >
+                <RotateCcw size={16} /> Update Now
+              </button>
+              <button
+                className="btn-secondary"
+                style={{ minHeight: 48 }}
+                onClick={() => {
+                  triggerHaptic(12);
+                  setUpdateModalDismissed(true);
+                }}
+              >
+                Close / Later
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* AUTO-UPDATE BANNER WHEN NEW VERSION IS LIVE */}
-      {updateAvailable && (
+      {updateAvailable && updateModalDismissed && (
         <div className="alarm-popup" style={{ borderColor: 'var(--emerald)' }}>
           <div>
             <div className="pill emerald" style={{ marginBottom: 6 }}>
@@ -2446,6 +2521,7 @@ export function App() {
                   setCheckingUpdate(false);
                   if (res.hasUpdate && res.latestVersion) {
                     setUpdateAvailable(res.latestVersion);
+                    setUpdateModalDismissed(false);
                     showToast(`NEW UPDATE READY: ${res.latestVersion}`);
                   } else {
                     showToast('YOU ARE ON THE LATEST VERSION');
