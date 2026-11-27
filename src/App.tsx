@@ -3,6 +3,7 @@ import {
   Bell,
   BellOff,
   Calendar,
+  Camera,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -19,6 +20,8 @@ import {
   List,
   Lock,
   Moon,
+  Music,
+  Pause,
   Play,
   RotateCcw,
   Share2,
@@ -90,6 +93,10 @@ import { TimerBar } from './components/TimerBar';
 import { FocusOverlay } from './components/FocusOverlay';
 import { StatusRadar } from './components/StatusRadar';
 import { SlideAction } from './components/SlideAction';
+import { MusicPlayerBar } from './components/MusicPlayerBar';
+import { ProgressPhotoVault } from './components/ProgressPhotoVault';
+import { useMusicPlayer } from './utils/useMusicPlayer';
+import { isPhotoDue } from './utils/mediaVault';
 
 type TabKey = 'quests' | 'workout' | 'mentor' | 'sync';
 type QuestFilter = 'all' | 'fitness' | 'coding' | 'mindset' | 'college';
@@ -173,6 +180,8 @@ export function App() {
   const [expandedTips, setExpandedTips] = useState<Record<string, boolean>>({});
   const [nativeAlarmCount, setNativeAlarmCount] = useState<number>(0);
   const [nativeAlarmPermitted, setNativeAlarmPermitted] = useState<boolean>(false);
+  const [showQuickPlayer, setShowQuickPlayer] = useState<boolean>(false);
+  const musicPlayer = useMusicPlayer();
   const [mentorSubTab, setMentorSubTab] = useState<'main' | 'valorant'>('main');
   const [selectedValoPhase, setSelectedValoPhase] = useState<1 | 2 | 3>(() => {
     const day = getDayNumber(loadSystemState().startDate);
@@ -1118,6 +1127,69 @@ export function App() {
           <span className="nav-label-short">Vivo T3</span>
         </button>
       </nav>
+
+      {/* PERSISTENT QUICK MEDIA & 2-DAY PHOTO RIBBON */}
+      <div className="quick-media-ribbon">
+        <div className="quick-media-ribbon-left">
+          <Music size={16} color={musicPlayer.isPlaying ? 'var(--cyan)' : 'var(--muted)'} />
+          <span
+            style={{
+              fontSize: 13,
+              fontWeight: 700,
+              color: musicPlayer.isPlaying ? 'var(--cyan)' : 'var(--text-soft)',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {musicPlayer.currentTrack
+              ? `${musicPlayer.isPlaying ? 'Playing:' : 'Paused:'} ${musicPlayer.currentTrack.name}`
+              : 'Focus Audio: No songs added'}
+          </span>
+        </div>
+
+        <div className="quick-media-ribbon-actions">
+          {musicPlayer.currentTrack && (
+            <button
+              type="button"
+              className="btn-secondary btn-sm"
+              onClick={musicPlayer.togglePlay}
+            >
+              {musicPlayer.isPlaying ? <Pause size={14} /> : <Play size={14} />}
+              <span>{musicPlayer.isPlaying ? 'Pause' : 'Play'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className={showQuickPlayer ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
+            onClick={() => setShowQuickPlayer((s) => !s)}
+          >
+            <Music size={14} />
+            <span>{showQuickPlayer ? 'Hide Audio' : 'Music Deck'}</span>
+          </button>
+          {isPhotoDue(state.lastPhotoDate, todayKey) && (
+            <button
+              type="button"
+              className="btn-secondary btn-sm"
+              style={{ borderColor: 'var(--amber)', color: 'var(--amber)' }}
+              onClick={() => setTab('workout')}
+            >
+              <Camera size={14} />
+              <span>2-Day Photo Due</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {showQuickPlayer && (
+        <div style={{ marginBottom: 14 }}>
+          <MusicPlayerBar
+            player={musicPlayer}
+            variant="compact"
+            onStatusMessage={showToast}
+          />
+        </div>
+      )}
 
       {/* TAB 1: TODAY'S 24H MISSIONS */}
       {tab === 'quests' && (
@@ -2167,6 +2239,24 @@ export function App() {
             </div>
           </section>
 
+          <section className="card" style={{ padding: 0, border: 'none', background: 'transparent', boxShadow: 'none' }}>
+            <MusicPlayerBar
+              player={musicPlayer}
+              variant="full"
+              onStatusMessage={showToast}
+            />
+          </section>
+
+          <ProgressPhotoVault
+            dayNumber={dayNum}
+            todayKey={todayKey}
+            lastPhotoDate={state.lastPhotoDate}
+            onPhotoSaved={(dateKey) => {
+              setState((prev) => ({ ...prev, lastPhotoDate: dateKey }));
+              showToast(`Day ${dayNum} Physique Photo Saved!`);
+            }}
+          />
+
           <section className="card character-banner">
             <img
               src="./images/nutrition-fuel.jpg"
@@ -3190,6 +3280,7 @@ export function App() {
           initialSeconds={focusSession.seconds}
           steps={focusSession.steps}
           mentorTip={focusSession.mentorTip}
+          musicPlayer={musicPlayer}
           onComplete={() => {
             if (focusSession.questId && !todayCompleted.includes(focusSession.questId)) {
               toggleQuestComplete(focusSession.questId);

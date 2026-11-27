@@ -13,12 +13,15 @@ import {
 } from 'lucide-react';
 import { playSystemAlert, sendSystemNotification, stopAlarmSound, unlockAudio } from '../utils/audioAlarm';
 import { acquireWakeLock, releaseWakeLock, triggerHaptic } from '../utils/deviceFeatures';
+import { MusicPlayerController } from '../utils/useMusicPlayer';
+import { MusicPlayerBar } from './MusicPlayerBar';
 
 interface FocusOverlayProps {
   label: string;
   initialSeconds: number;
   steps?: string[];
   mentorTip?: string;
+  musicPlayer?: MusicPlayerController;
   onComplete: () => void;
   onAbortWithPenalty: (reason: string) => void;
   onClose: () => void;
@@ -29,6 +32,7 @@ export const FocusOverlay: React.FC<FocusOverlayProps> = ({
   initialSeconds,
   steps = [],
   mentorTip,
+  musicPlayer,
   onComplete,
   onAbortWithPenalty,
   onClose,
@@ -250,6 +254,12 @@ export const FocusOverlay: React.FC<FocusOverlayProps> = ({
         {mentorTip && (
           <div className="mentor-note" style={{ marginTop: 10 }}>
             <strong>White Room Note:</strong> {mentorTip}
+          </div>
+        )}
+
+        {musicPlayer && (
+          <div style={{ marginTop: 12 }}>
+            <MusicPlayerBar player={musicPlayer} variant="compact" />
           </div>
         )}
 

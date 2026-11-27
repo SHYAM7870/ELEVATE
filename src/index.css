@@ -1789,3 +1789,281 @@ svg {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================
+   SYSTEM AUDIO PLAYER & 2-DAY PHYSIQUE PHOTO VAULT
+   ========================================================= */
+.quick-media-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.quick-media-ribbon-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.quick-media-ribbon-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.music-player-card,
+.music-player-compact {
+  background: linear-gradient(145deg, rgba(14, 24, 44, 0.94), rgba(10, 18, 34, 0.98));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+
+[data-theme='light'] .music-player-card,
+[data-theme='light'] .music-player-compact {
+  background: linear-gradient(145deg, #ffffff, #f3f7ff);
+}
+
+.music-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.music-disc {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.music-disc.spinning {
+  animation: discPulse 2.4s ease-in-out infinite;
+  border-color: var(--cyan);
+}
+
+@keyframes discPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); }
+}
+
+.music-track-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-seek-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.music-time {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 36px;
+}
+
+.music-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.music-play-btn {
+  min-height: 44px;
+  padding: 8px 18px;
+}
+
+.music-playlist {
+  display: grid;
+  gap: 6px;
+  max-height: 210px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.music-track-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+}
+
+.music-track-row.active {
+  border-color: var(--cyan);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.music-track-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  padding: 4px 2px;
+  font: inherit;
+}
+
+.music-track-row-name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-bg-tip {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-soft);
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.06);
+  border: 1px solid var(--border-subtle);
+}
+
+.photo-upload-row {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.photo-upload-btns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.photo-upload-btns .btn-primary,
+.photo-upload-btns .btn-secondary {
+  min-height: 46px;
+  width: 100%;
+  justify-content: center;
+}
+
+.photo-compare-box {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.photo-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.photo-vault-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.photo-card {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: rgba(8, 14, 28, 0.72);
+  display: flex;
+  flex-direction: column;
+}
+
+[data-theme='light'] .photo-card {
+  background: #f8fafc;
+}
+
+.photo-card.latest {
+  border-color: var(--cyan);
+}
+
+.photo-card img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-meta-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.photo-card > .photo-meta {
+  padding: 8px 10px;
+}
+
+.photo-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+
+.photo-meta strong {
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.photo-note {
+  color: var(--cyan);
+  font-size: 12px;
+  word-break: break-word;
+}
+
+@media (min-width: 768px) {
+  .photo-upload-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .photo-upload-btns {
+    display: flex;
+  }
+  .photo-upload-btns .btn-primary,
+  .photo-upload-btns .btn-secondary {
+    width: auto;
+    padding: 10px 16px;
+  }
+  .photo-vault-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

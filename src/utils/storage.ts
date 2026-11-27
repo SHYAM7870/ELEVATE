@@ -54,6 +54,7 @@ export function getDefaultState(): SystemState {
       tiltFreeGames: 0,
       checkedByDate: {},
     },
+    lastPhotoDate: null,
   };
 }
 

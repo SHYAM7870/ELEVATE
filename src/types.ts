@@ -137,4 +137,5 @@ export interface SystemState {
   bcaMetrics: BcaTrackerMetrics;
   studyProfile: StudyProfile;
   valorant: ValorantProfile;
+  lastPhotoDate?: string | null;
 }
