@@ -94,6 +94,15 @@ export interface StudyProfile {
   psychologyFocus: string;
 }
 
+export interface ValorantProfile {
+  currentRank: string;
+  mainAgents: string;
+  dpiSens: string;
+  sessionsCompleted: number;
+  tiltFreeGames: number;
+  checkedByDate: Record<string, string[]>;
+}
+
 export type ScheduleMode = 'college' | 'holiday';
 
 export interface AdaptiveSummary {
@@ -126,4 +135,5 @@ export interface SystemState {
   penaltiesByDate: Record<string, string[]>;
   bcaMetrics: BcaTrackerMetrics;
   studyProfile: StudyProfile;
+  valorant: ValorantProfile;
 }

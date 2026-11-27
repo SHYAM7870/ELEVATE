@@ -45,6 +45,14 @@ export function getDefaultState(): SystemState {
       psychologyFocus:
         'Memory & Concentration, Emotional Control, Human Behavior, Observation, Strategic Thinking & Communication',
     },
+    valorant: {
+      currentRank: 'Silver 3',
+      mainAgents: 'Jett / Reyna (or Chamber / Sage)',
+      dpiSens: '800 DPI • 0.35 Sens',
+      sessionsCompleted: 0,
+      tiltFreeGames: 0,
+      checkedByDate: {},
+    },
   };
 }
 
@@ -68,6 +76,9 @@ export function loadSystemState(): SystemState {
       penaltiesByDate: parsed.penaltiesByDate || {},
       bcaMetrics: parsed.bcaMetrics || defaults.bcaMetrics,
       studyProfile: parsed.studyProfile || defaults.studyProfile,
+      valorant: parsed.valorant
+        ? { ...defaults.valorant, ...parsed.valorant, checkedByDate: parsed.valorant.checkedByDate || {} }
+        : defaults.valorant,
     };
   } catch {
     return getDefaultState();

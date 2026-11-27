@@ -1,5 +1,120 @@
 import { DailyWorkoutPlan, DayBriefing, WorkoutWeekPlan } from '../types';
 
+export interface ValorantPhasePlan {
+  phase: 1 | 2 | 3;
+  daysLabel: string;
+  targetRank: string;
+  title: string;
+  keyMistakeToFix: string;
+  warmupDrills: Array<{ id: string; name: string; durationMins: number; cue: string }>;
+  matchChecklist: Array<{ id: string; text: string }>;
+}
+
+export const VALORANT_PHASES: ValorantPhasePlan[] = [
+  {
+    phase: 1,
+    daysLabel: 'Days 1–20',
+    targetRank: 'Silver 3 → Gold 1–2',
+    title: 'Phase 1: Crosshair Discipline & Stop Panic Spraying',
+    keyMistakeToFix:
+      'In Silver 3, players crouch-spray instantly and flex 4 agents. Lock 2 agents max (Jett/Reyna OR Chamber/Sage) and aim calmly before shooting.',
+    warmupDrills: [
+      {
+        id: 'val-p1-d1',
+        name: 'Range: 50 Bots (Strafe ON) — Tap / 2-Bullet Burst',
+        durationMins: 5,
+        cue: 'Move A/D between every shot. Never hold crouch; reset recoil cleanly.',
+      },
+      {
+        id: 'val-p1-d2',
+        name: 'Range: Medium Bots (Confirm Head Before Clicking)',
+        durationMins: 5,
+        cue: 'Accuracy over speed: stop the cursor cleanly on the head, then click once.',
+      },
+      {
+        id: 'val-p1-d3',
+        name: '1 Deathmatch: Sheriff or Guardian Only',
+        durationMins: 10,
+        cue: 'Keep crosshair at head-height on every corner. Zero crouch-spraying.',
+      },
+    ],
+    matchChecklist: [
+      { id: 'val-c1', text: 'Lock 1 of your 2 chosen agents (Jett/Reyna or Chamber/Sage)' },
+      { id: 'val-c2', text: 'Peek angles with A/D only (never hold W while peeking)' },
+      { id: 'val-c3', text: 'Ayanokoji Tilt Rule: zero blaming teammates in voice/text chat' },
+      { id: 'val-c4', text: 'Hard stop at 10:30 PM (do not queue a new match after 9:55 PM)' },
+    ],
+  },
+  {
+    phase: 2,
+    daysLabel: 'Days 21–40',
+    targetRank: 'Gold 2 → Gold 3',
+    title: 'Phase 2: Deadzoning, Angle Slicing & Calm Decision-Making',
+    keyMistakeToFix:
+      'Gold players die because they swing multiple angles at once and overheat after 1 kill. Clear 1 angle at a time and reposition after picks.',
+    warmupDrills: [
+      {
+        id: 'val-p2-d1',
+        name: 'Range: Deadzone Rhythm (A → Shot → D → Shot)',
+        durationMins: 5,
+        cue: 'Fire at the exact moment velocity hits zero between A and D strafes.',
+      },
+      {
+        id: 'val-p2-d2',
+        name: 'Range: Medium Bots (Score 20+ Target)',
+        durationMins: 5,
+        cue: 'Smooth micro-adjustments; keep wrist relaxed, no tensing.',
+      },
+      {
+        id: 'val-p2-d3',
+        name: '1 Deathmatch: Vandal/Phantom Angle Slicing',
+        durationMins: 10,
+        cue: 'Clear one corner at a time; never swing into 2 lines of sight.',
+      },
+    ],
+    matchChecklist: [
+      { id: 'val-c1', text: 'After every death, state 1 calm fact ("Over-peeked without flash")' },
+      { id: 'val-c2', text: 'Play with teammates for trades—no solo dry-peeking every round' },
+      { id: 'val-c3', text: 'Use Chamber/Sage slow/trap or Jett/Reyna util with clear purpose' },
+      { id: 'val-c4', text: 'Hard stop at 10:30 PM (protect 7h sleep)' },
+    ],
+  },
+  {
+    phase: 3,
+    daysLabel: 'Days 41–60',
+    targetRank: 'Gold 3 → Platinum',
+    title: 'Phase 3: Match Tempo, Economy Reading & Clutch Composure',
+    keyMistakeToFix:
+      'Platinum requires reading enemy economy, tracking ults, and staying completely composed in 1v2 / 2v2 post-plant clutches.',
+    warmupDrills: [
+      {
+        id: 'val-p3-d1',
+        name: 'Range: Hard Bots / 100 Strafe Flick + Tracking',
+        durationMins: 5,
+        cue: 'Fast first-bullet accuracy at match speed.',
+      },
+      {
+        id: 'val-p3-d2',
+        name: 'Range: Spray Transfer & Burst Reset (20m Pillar)',
+        durationMins: 5,
+        cue: 'Clean 3-bullet bursts at long range, transfer at close range.',
+      },
+      {
+        id: 'val-p3-d3',
+        name: '1 Deathmatch: Off-Angles & Jiggle Info Peeks',
+        durationMins: 10,
+        cue: 'Practice jiggling for info without committing your life.',
+      },
+    ],
+    matchChecklist: [
+      { id: 'val-c1', text: 'Check enemy credits & Ultimates in Tab before every round' },
+      { id: 'val-c2', text: 'Play time in post-plant—force enemies to tap spike first' },
+      { id: 'val-c3', text: 'Keep comms crisp & calm ("2 A main, dashing backsite")' },
+      { id: 'val-c4', text: 'Hard stop at 10:30 PM — respect the 60-day discipline' },
+    ],
+  },
+];
+
 export const PLAYER_PROFILE = {
   age: 21,
   heightCm: '180-182 cm (~6\'0")',

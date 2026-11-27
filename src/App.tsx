@@ -37,6 +37,7 @@ import {
   NUTRITION_GUIDE,
   PLAYER_PROFILE,
   SIXTY_DAY_BRIEFINGS,
+  VALORANT_PHASES,
   WEEKLY_DAILY_WORKOUTS,
   WORKOUT_WEEKS,
   getRankForProgress,
@@ -164,6 +165,13 @@ export function App() {
   const [updateModalDismissed, setUpdateModalDismissed] = useState<boolean>(false);
   const [checkingUpdate, setCheckingUpdate] = useState<boolean>(false);
   const [expandedTips, setExpandedTips] = useState<Record<string, boolean>>({});
+  const [mentorSubTab, setMentorSubTab] = useState<'main' | 'valorant'>('main');
+  const [selectedValoPhase, setSelectedValoPhase] = useState<1 | 2 | 3>(() => {
+    const day = getDayNumber(loadSystemState().startDate);
+    if (day <= 20) return 1;
+    if (day <= 40) return 2;
+    return 3;
+  });
   const headerRef = useRef<HTMLElement | null>(null);
   const workoutDeckRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -541,6 +549,23 @@ export function App() {
         behavior: 'smooth',
       });
     }
+  }
+
+  function toggleValorantCheck(itemId: string) {
+    triggerHaptic(14);
+    const list = state.valorant.checkedByDate[todayKey] || [];
+    const exists = list.includes(itemId);
+    const updated = exists ? list.filter((id) => id !== itemId) : [...list, itemId];
+    setState((prev) => ({
+      ...prev,
+      valorant: {
+        ...prev.valorant,
+        checkedByDate: {
+          ...prev.valorant.checkedByDate,
+          [todayKey]: updated,
+        },
+      },
+    }));
   }
 
   function saveReflection(patch: Partial<DailyReflection>) {
@@ -1502,10 +1527,21 @@ export function App() {
                   ? 'UNLOCKED (90m Max)'
                   : `LOCKED (Need ≥${rewardThreshold}%${adaptive.hasPenaltyToday ? ' + Clear Penalty' : ''})`}
               </div>
-              <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-                Today: {progress.todayPct}% done. Clear your daytime quests for guilt-free
-                1–1.5h anime or gaming (stops at 10:30 PM).
+              <div style={{ fontSize: 12.5, color: 'var(--muted)', marginBottom: 10 }}>
+                Today: {progress.todayPct}% done. Watch anime OR train Valorant in this
+                slot (hard stop at 10:30 PM).
               </div>
+              <button
+                className="btn-secondary btn-sm"
+                onClick={() => {
+                  triggerHaptic(12);
+                  setTab('mentor');
+                  setMentorSubTab('valorant');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                <Sparkles size={13} /> Optional: Valorant 60d Guide ({state.valorant.currentRank})
+              </button>
             </div>
           </div>
 
@@ -2124,6 +2160,324 @@ export function App() {
       {/* TAB 3: MENTOR & 60-DAY MAP */}
       {tab === 'mentor' && (
         <div key="tab-mentor" className="panel-reveal">
+          <div className="filter-pills" style={{ marginBottom: 14 }}>
+            <button
+              className={mentorSubTab === 'main' ? 'btn-primary' : 'btn-secondary'}
+              onClick={() => setMentorSubTab('main')}
+            >
+              <Sparkles size={15} /> Mentor &amp; 60d Map
+            </button>
+            <button
+              className={mentorSubTab === 'valorant' ? 'btn-primary' : 'btn-secondary'}
+              onClick={() => setMentorSubTab('valorant')}
+            >
+              <Shield size={15} /> Optional: Valorant 60d ({state.valorant.currentRank})
+            </button>
+          </div>
+
+          {mentorSubTab === 'valorant' ? (
+            (() => {
+              const valoPlan =
+                VALORANT_PHASES.find((p) => p.phase === selectedValoPhase) ||
+                VALORANT_PHASES[0];
+              const valoChecked = state.valorant.checkedByDate[todayKey] || [];
+              return (
+                <>
+                  <section className="card character-banner">
+                    <img
+                      src="./images/shadow-monarch.jpg"
+                      alt="Valorant 60-Day Mechanics Protocol"
+                      className="character-banner-bg"
+                      loading="lazy"
+                    />
+                    <div className="character-banner-scrim" />
+                    <div className="character-banner-content" style={{ maxWidth: '100%' }}>
+                      <span className="pill amber" style={{ marginBottom: 8 }}>
+                        OPTIONAL 9:00–10:30 PM CHOICE • ANIME OR VALORANT
+                      </span>
+                      <h2 style={{ margin: '0 0 6px', fontSize: 22 }}>
+                        Valorant 60-Day Climb ({valoPlan.targetRank})
+                      </h2>
+                      <p style={{ margin: '0 0 12px', fontSize: 15, color: 'var(--text-soft)' }}>
+                        Only run this if you choose Valorant during your earned 9:00–10:30 PM
+                        entertainment slot. Never sacrifice BCA coding, workout, or 11:00 PM sleep.
+                      </p>
+
+                      <div className="filter-pills" style={{ marginBottom: 10 }}>
+                        {VALORANT_PHASES.map((p) => (
+                          <button
+                            key={p.phase}
+                            className={
+                              selectedValoPhase === p.phase ? 'btn-primary' : 'btn-secondary'
+                            }
+                            onClick={() => setSelectedValoPhase(p.phase)}
+                          >
+                            P{p.phase}: {p.daysLabel}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="mentor-note" style={{ marginTop: 0 }}>
+                        <strong>{valoPlan.title}:</strong> {valoPlan.keyMistakeToFix}
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="card">
+                    <h3 style={{ margin: '0 0 10px', fontSize: 18 }}>
+                      Your Valorant Profile &amp; Progress
+                    </h3>
+                    <div className="vitals-grid" style={{ marginBottom: 12 }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 12.5, marginBottom: 5 }}>
+                          Current Rank
+                        </label>
+                        <input
+                          className="input-field"
+                          value={state.valorant.currentRank}
+                          onChange={(e) =>
+                            setState((prev) => ({
+                              ...prev,
+                              valorant: { ...prev.valorant, currentRank: e.target.value },
+                            }))
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 12.5, marginBottom: 5 }}>
+                          Main 2 Agents (Stop Flexing 4!)
+                        </label>
+                        <input
+                          className="input-field"
+                          value={state.valorant.mainAgents}
+                          onChange={(e) =>
+                            setState((prev) => ({
+                              ...prev,
+                              valorant: { ...prev.valorant, mainAgents: e.target.value },
+                            }))
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 12.5, marginBottom: 5 }}>
+                          Mouse DPI &amp; In-Game Sens
+                        </label>
+                        <input
+                          className="input-field"
+                          value={state.valorant.dpiSens}
+                          onChange={(e) =>
+                            setState((prev) => ({
+                              ...prev,
+                              valorant: { ...prev.valorant, dpiSens: e.target.value },
+                            }))
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <div className="two-col">
+                      <div className="tracker-counter-box">
+                        <div>
+                          <div className="metric-label">20m Mechanics Sessions</div>
+                          <div className="metric-value" style={{ color: 'var(--cyan)' }}>
+                            {state.valorant.sessionsCompleted} Done
+                          </div>
+                        </div>
+                        <div className="tracker-btn-row">
+                          <button
+                            className="btn-primary btn-sm"
+                            onClick={() => {
+                              triggerHaptic(15);
+                              setState((prev) => ({
+                                ...prev,
+                                valorant: {
+                                  ...prev.valorant,
+                                  sessionsCompleted: prev.valorant.sessionsCompleted + 1,
+                                },
+                              }));
+                              showToast('VALORANT MECHANICS LOGGED');
+                            }}
+                          >
+                            +1 Session
+                          </button>
+                          <button
+                            className="btn-secondary btn-sm"
+                            onClick={() =>
+                              setState((prev) => ({
+                                ...prev,
+                                valorant: {
+                                  ...prev.valorant,
+                                  sessionsCompleted: Math.max(
+                                    0,
+                                    prev.valorant.sessionsCompleted - 1
+                                  ),
+                                },
+                              }))
+                            }
+                          >
+                            -1
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="tracker-counter-box">
+                        <div>
+                          <div className="metric-label">Tilt-Free Ranked Games (Ayanokoji Rule)</div>
+                          <div className="metric-value" style={{ color: 'var(--emerald)' }}>
+                            {state.valorant.tiltFreeGames} Games
+                          </div>
+                        </div>
+                        <div className="tracker-btn-row">
+                          <button
+                            className="btn-primary btn-sm"
+                            onClick={() => {
+                              triggerHaptic(15);
+                              setState((prev) => ({
+                                ...prev,
+                                valorant: {
+                                  ...prev.valorant,
+                                  tiltFreeGames: prev.valorant.tiltFreeGames + 1,
+                                },
+                              }));
+                              showToast('TILT-FREE GAME LOGGED');
+                            }}
+                          >
+                            +1 Calm Game
+                          </button>
+                          <button
+                            className="btn-secondary btn-sm"
+                            onClick={() =>
+                              setState((prev) => ({
+                                ...prev,
+                                valorant: {
+                                  ...prev.valorant,
+                                  tiltFreeGames: Math.max(
+                                    0,
+                                    prev.valorant.tiltFreeGames - 1
+                                  ),
+                                },
+                              }))
+                            }
+                          >
+                            -1
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="card">
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 8,
+                        marginBottom: 12,
+                      }}
+                    >
+                      <h3 style={{ margin: 0, fontSize: 19 }}>
+                        20-Min Pre-Game Mechanics (9:00 – 9:20 PM)
+                      </h3>
+                      <button
+                        className="btn-primary btn-sm"
+                        onClick={() => startTimer('Valorant 20m Warm-Up', 20)}
+                      >
+                        <Play size={14} /> Full 20m Warm-Up
+                      </button>
+                    </div>
+
+                    <div className="quest-list">
+                      {valoPlan.warmupDrills.map((drill) => {
+                        const checked = valoChecked.includes(drill.id);
+                        return (
+                          <div
+                            key={drill.id}
+                            className={`quest-card ${checked ? 'is-done' : ''}`}
+                          >
+                            <div className="quest-card-stack">
+                              <div className="quest-meta-row">
+                                <span className="quest-time-badge">
+                                  {drill.durationMins} MIN DRILL
+                                </span>
+                                {checked && (
+                                  <span className="quest-status-badge done">DONE ✓</span>
+                                )}
+                              </div>
+                              <h4 className="quest-title">{drill.name}</h4>
+                              <p className="quest-sub">{drill.cue}</p>
+                              <div className="quest-actions">
+                                <button
+                                  className="btn-secondary"
+                                  onClick={() => startTimer(drill.name, drill.durationMins)}
+                                >
+                                  <Clock size={15} /> {drill.durationMins}m Timer
+                                </button>
+                                <button
+                                  className={`btn-secondary ${checked ? 'btn-check-done' : ''}`}
+                                  onClick={() => toggleValorantCheck(drill.id)}
+                                >
+                                  {checked ? (
+                                    <>
+                                      <CheckCircle2 size={16} /> Done ✓
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Circle size={16} /> Mark Done
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  <section className="card">
+                    <h3 style={{ margin: '0 0 10px', fontSize: 19 }}>
+                      Ranked Execution &amp; Tilt-Free Checklist (9:20 – 10:30 PM)
+                    </h3>
+                    <div className="quest-list">
+                      {valoPlan.matchChecklist.map((item) => {
+                        const checked = valoChecked.includes(item.id);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            className={`quest-card ${checked ? 'is-done' : ''}`}
+                            style={{ textAlign: 'left', cursor: 'pointer' }}
+                            onClick={() => toggleValorantCheck(item.id)}
+                          >
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 12,
+                                fontSize: 16,
+                                fontWeight: 600,
+                                color: 'var(--text)',
+                              }}
+                            >
+                              {checked ? (
+                                <CheckCircle2 size={20} color="var(--emerald)" style={{ flexShrink: 0 }} />
+                              ) : (
+                                <Circle size={20} color="var(--cyan)" style={{ flexShrink: 0 }} />
+                              )}
+                              <span>{item.text}</span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                </>
+              );
+            })()
+          ) : (
+            <>
           {/* WHITE ROOM STRATEGIST HERO BANNER */}
           <section className="card character-banner">
             <img
@@ -2433,6 +2787,8 @@ export function App() {
               </div>
             </div>
           </section>
+            </>
+          )}
         </div>
       )}
 
