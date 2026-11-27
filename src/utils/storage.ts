@@ -32,6 +32,7 @@ export function getDefaultState(): SystemState {
     notesByDate: {},
     customTimes: {},
     alarmsEnabled: true,
+    disabledAlarms: [],
     firedAlarmsByDate: {},
     penaltiesByDate: {},
     bcaMetrics: {
@@ -72,6 +73,7 @@ export function loadSystemState(): SystemState {
       socialDetoxByDate: parsed.socialDetoxByDate || {},
       notesByDate: parsed.notesByDate || {},
       customTimes: parsed.customTimes || {},
+      disabledAlarms: parsed.disabledAlarms || [],
       firedAlarmsByDate: parsed.firedAlarmsByDate || {},
       penaltiesByDate: parsed.penaltiesByDate || {},
       bcaMetrics: parsed.bcaMetrics || defaults.bcaMetrics,

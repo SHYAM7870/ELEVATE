@@ -131,6 +131,7 @@ export interface SystemState {
   notesByDate: Record<string, DailyReflection>;
   customTimes: Record<string, { startTime: string; endTime: string }>;
   alarmsEnabled: boolean;
+  disabledAlarms: string[];
   firedAlarmsByDate: Record<string, string[]>;
   penaltiesByDate: Record<string, string[]>;
   bcaMetrics: BcaTrackerMetrics;

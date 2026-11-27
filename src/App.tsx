@@ -80,6 +80,12 @@ import {
   applyLiveUpdateNow,
   checkForLiveUpdate,
 } from './utils/updater';
+import {
+  isNativeAndroid,
+  requestNativeAlarmPermissions,
+  syncNativeTaskAlarms,
+  triggerNativeTestAlarm,
+} from './utils/nativeAlarms';
 import { TimerBar } from './components/TimerBar';
 import { FocusOverlay } from './components/FocusOverlay';
 import { StatusRadar } from './components/StatusRadar';
@@ -165,6 +171,8 @@ export function App() {
   const [updateModalDismissed, setUpdateModalDismissed] = useState<boolean>(false);
   const [checkingUpdate, setCheckingUpdate] = useState<boolean>(false);
   const [expandedTips, setExpandedTips] = useState<Record<string, boolean>>({});
+  const [nativeAlarmCount, setNativeAlarmCount] = useState<number>(0);
+  const [nativeAlarmPermitted, setNativeAlarmPermitted] = useState<boolean>(false);
   const [mentorSubTab, setMentorSubTab] = useState<'main' | 'valorant'>('main');
   const [selectedValoPhase, setSelectedValoPhase] = useState<1 | 2 | 3>(() => {
     const day = getDayNumber(loadSystemState().startDate);
@@ -360,6 +368,7 @@ export function App() {
     const dueQuest = quests.find(
       (q) =>
         q.alarmEnabled &&
+        !state.disabledAlarms.includes(q.id) &&
         q.startTime === currentHHMM &&
         !alreadyFired.includes(q.id)
     );
@@ -379,7 +388,17 @@ export function App() {
         },
       }));
     }
-  }, [now, quests, state.alarmsEnabled, state.firedAlarmsByDate, todayKey]);
+  }, [now, quests, state.alarmsEnabled, state.disabledAlarms, state.firedAlarmsByDate, todayKey]);
+
+  // Keep native Android scheduled alarms synced with mission times & toggles
+  useEffect(() => {
+    syncNativeTaskAlarms(quests, state.disabledAlarms, state.alarmsEnabled).then(
+      (res) => {
+        setNativeAlarmCount(res.scheduledCount);
+        setNativeAlarmPermitted(res.permitted);
+      }
+    );
+  }, [quests, state.disabledAlarms, state.alarmsEnabled]);
 
   const todayCompleted = state.completedByDate[todayKey] || [];
   const todayWorkoutChecks = state.workoutChecksByDate[todayKey] || [];
@@ -637,9 +656,37 @@ export function App() {
     reader.readAsText(file);
   }
 
+  function toggleQuestAlarm(questId: string) {
+    triggerHaptic(12);
+    setState((prev) => {
+      const disabled = prev.disabledAlarms.includes(questId);
+      const next = disabled
+        ? prev.disabledAlarms.filter((id) => id !== questId)
+        : [...prev.disabledAlarms, questId];
+      return { ...prev, disabledAlarms: next };
+    });
+  }
+
   async function enableNotificationsAndTest() {
     unlockAudio();
     playSystemAlert('quest');
+    if (isNativeAndroid()) {
+      const ok = await requestNativeAlarmPermissions();
+      const res = await syncNativeTaskAlarms(
+        quests,
+        state.disabledAlarms,
+        state.alarmsEnabled
+      );
+      setNativeAlarmCount(res.scheduledCount);
+      setNativeAlarmPermitted(ok);
+      await triggerNativeTestAlarm();
+      showToast(
+        ok
+          ? `${res.scheduledCount} NATIVE PHONE ALARMS ARMED!`
+          : 'ALLOW NOTIFICATIONS IN VIVO SETTINGS'
+      );
+      return;
+    }
     const perm = await requestNotificationPermission();
     setNotifStatus(perm);
     showToast(customAlarmName ? `PLAYING: ${customAlarmName}` : 'SYSTEM AUDIO UNLOCKED');
@@ -2896,6 +2943,94 @@ export function App() {
                   Install Update ({updateAvailable})
                 </button>
               )}
+            </div>
+          </section>
+
+          <section className="card">
+            <span className="pill" style={{ marginBottom: 8 }}>
+              NATIVE PHONE ALARMS (WAKE, SLEEP &amp; ALL MISSIONS)
+            </span>
+            <h3 style={{ margin: '0 0 6px', fontSize: 18 }}>
+              Scheduled Background Phone Alarms
+            </h3>
+            <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--muted)' }}>
+              {isNativeAndroid()
+                ? nativeAlarmPermitted
+                  ? `${nativeAlarmCount} daily mission alarms armed on your Vivo T3 (plays custom alarm music even when minimized).`
+                  : 'Tap Arm Phone Alarms below to grant Vivo T3 notification & exact-alarm permission.'
+                : 'On your Vivo T3 APK, this schedules native background alarms for every enabled task (6:00 AM Wake, 11:00 PM Sleep, and every mission).'}
+            </p>
+
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+              <button
+                className="btn-primary btn-sm"
+                onClick={enableNotificationsAndTest}
+              >
+                <Bell size={14} /> Arm Phone Alarms &amp; Test (2s)
+              </button>
+              <button
+                className="btn-secondary btn-sm"
+                onClick={() =>
+                  setState((prev) => ({
+                    ...prev,
+                    alarmsEnabled: !prev.alarmsEnabled,
+                  }))
+                }
+              >
+                {state.alarmsEnabled ? 'Master Alarms: ON' : 'Master Alarms: OFF'}
+              </button>
+            </div>
+
+            <div className="quest-list" style={{ gap: 8 }}>
+              {quests
+                .filter((q) => q.alarmEnabled)
+                .map((q) => {
+                  const isOn =
+                    state.alarmsEnabled && !state.disabledAlarms.includes(q.id);
+                  return (
+                    <div
+                      key={q.id}
+                      className="metric-box"
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 10,
+                        padding: '10px 12px',
+                      }}
+                    >
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div className="quest-time" style={{ fontSize: 12.5 }}>
+                          {formatTime12h(q.startTime)}
+                        </div>
+                        <div
+                          style={{
+                            fontWeight: 700,
+                            fontSize: 14,
+                            overflowWrap: 'break-word',
+                          }}
+                        >
+                          {q.title}
+                        </div>
+                      </div>
+                      <button
+                        className={isOn ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
+                        style={{ minWidth: 84 }}
+                        onClick={() => toggleQuestAlarm(q.id)}
+                      >
+                        {isOn ? (
+                          <>
+                            <Bell size={13} /> ON
+                          </>
+                        ) : (
+                          <>
+                            <BellOff size={13} /> OFF
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
             </div>
           </section>
 

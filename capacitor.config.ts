@@ -12,6 +12,12 @@ const config: CapacitorConfig = {
   android: {
     backgroundColor: '#050811',
   },
+  plugins: {
+    LocalNotifications: {
+      iconColor: '#38bdf8',
+      sound: 'system_alarm.mp3',
+    },
+  },
 };
 
 export default config;
