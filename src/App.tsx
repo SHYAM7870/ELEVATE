@@ -74,6 +74,11 @@ import {
   shareSystemCard,
   triggerHaptic,
 } from './utils/deviceFeatures';
+import {
+  CURRENT_APP_VERSION,
+  applyLiveUpdateNow,
+  checkForLiveUpdate,
+} from './utils/updater';
 import { TimerBar } from './components/TimerBar';
 import { FocusOverlay } from './components/FocusOverlay';
 import { StatusRadar } from './components/StatusRadar';
@@ -103,6 +108,19 @@ const FILTER_MAP: Record<QuestFilter, QuestCategory[] | null> = {
   coding: ['coding'],
   mindset: ['wake', 'mindset', 'reward', 'sleep'],
   college: ['college_prep', 'commute', 'college', 'nutrition'],
+};
+
+const CATEGORY_LABELS: Record<QuestCategory, string> = {
+  wake: 'Wake',
+  fitness: 'Fitness',
+  coding: 'Coding',
+  mindset: 'Mindset',
+  college_prep: 'Prep',
+  commute: 'Commute',
+  college: 'College',
+  nutrition: 'Nutrition',
+  reward: 'Reward',
+  sleep: 'Sleep',
 };
 
 export function App() {
@@ -142,6 +160,9 @@ export function App() {
   const [deckIndex, setDeckIndex] = useState<number>(0);
   const [showStickyTicker, setShowStickyTicker] = useState<boolean>(false);
   const [tickerDismissed, setTickerDismissed] = useState<boolean>(false);
+  const [updateAvailable, setUpdateAvailable] = useState<string | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState<boolean>(false);
+  const [expandedTips, setExpandedTips] = useState<Record<string, boolean>>({});
   const headerRef = useRef<HTMLElement | null>(null);
   const workoutDeckRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -162,8 +183,21 @@ export function App() {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
     };
-    const onOnline = () => setIsOnline(true);
+    const onOnline = () => {
+      setIsOnline(true);
+      checkForLiveUpdate().then((res) => {
+        if (res.hasUpdate && res.latestVersion) {
+          setUpdateAvailable(res.latestVersion);
+        }
+      });
+    };
     const onOffline = () => setIsOnline(false);
+
+    checkForLiveUpdate().then((res) => {
+      if (res.hasUpdate && res.latestVersion) {
+        setUpdateAvailable(res.latestVersion);
+      }
+    });
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('online', onOnline);
@@ -652,7 +686,7 @@ export function App() {
         <div className="header-top">
           <div className="brand-row">
             <img
-              src="/icon.svg"
+              src="./icon.svg"
               alt="Monarch System Logo"
               className="brand-logo"
             />
@@ -845,6 +879,29 @@ export function App() {
         </div>
       </header>
 
+      {/* AUTO-UPDATE BANNER WHEN NEW VERSION IS LIVE */}
+      {updateAvailable && (
+        <div className="alarm-popup" style={{ borderColor: 'var(--emerald)' }}>
+          <div>
+            <div className="pill emerald" style={{ marginBottom: 6 }}>
+              SYSTEM UPDATE READY — {updateAvailable}
+            </div>
+            <div style={{ fontWeight: 800, fontSize: 15 }}>
+              A new version of THE SYSTEM is ready!
+            </div>
+            <div style={{ fontSize: 13 }}>
+              Tap Update Now to load the newest fixes—your streak &amp; XP stay safe.
+            </div>
+          </div>
+          <button
+            className="btn-primary btn-sm"
+            onClick={() => applyLiveUpdateNow()}
+          >
+            <RotateCcw size={14} /> Update &amp; Reload Now
+          </button>
+        </div>
+      )}
+
       {/* RINGING ALARM POPUP */}
       {ringingQuest && (
         <div className="alarm-popup">
@@ -929,7 +986,7 @@ export function App() {
               }}
               style={{ cursor: 'pointer' }}
             >
-              <img src="/images/white-room.jpg" alt="Ayanokoji Mindset" />
+              <img src="./images/white-room.jpg" alt="Ayanokoji Mindset" />
               <div className="duo-card-scrim" />
               <div className="duo-card-inner">
                 <span className="pill violet" style={{ marginBottom: 6 }}>
@@ -952,7 +1009,7 @@ export function App() {
               }}
               style={{ cursor: 'pointer' }}
             >
-              <img src="/images/calisthenics-hero.jpg" alt="Sung Jin-woo Physique" />
+              <img src="./images/calisthenics-hero.jpg" alt="Sung Jin-woo Physique" />
               <div className="duo-card-scrim" />
               <div className="duo-card-inner">
                 <span className="pill" style={{ marginBottom: 6 }}>
@@ -1015,7 +1072,7 @@ export function App() {
           {/* ACTIVE RIGHT NOW HERO WITH SHADOW MONARCH VISUAL */}
           <section className="card character-banner">
             <img
-              src="/images/shadow-monarch.jpg"
+              src="./images/shadow-monarch.jpg"
               alt="Shadow Monarch System"
               className="character-banner-bg"
             />
@@ -1165,7 +1222,7 @@ export function App() {
           {/* FINAL-YEAR BCA PLACEMENT TRACKER WITH CODING ANIME ART */}
           <section className="card character-banner">
             <img
-              src="/images/bca-coding.jpg"
+              src="./images/bca-coding.jpg"
               alt="BCA Coding Mastery"
               className="character-banner-bg"
               loading="lazy"
@@ -1377,37 +1434,43 @@ export function App() {
             </div>
           </div>
 
-          {/* FULL 24H STEP-BY-STEP SCHEDULE */}
+          {/* FULL 24H STEP-BY-STEP MISSION TIMELINE */}
           <section className="card">
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 8,
-                marginBottom: 10,
-              }}
-            >
-              <div>
-                <h3 style={{ margin: 0, fontSize: 18 }}>
-                  {adaptive.weekdayName} Adaptive Timeline (M{adaptive.monthNumber}W{adaptive.weekNumber} •{' '}
-                  {state.mode === 'college' ? 'College Day' : 'Holiday Mode'})
-                </h3>
-                <p style={{ margin: '3px 0 0', fontSize: 12.5, color: 'var(--muted)' }}>
-                  Changes daily by weekday, week progression, month phase, and yesterday&apos;s log.
-                </p>
+            <div className="timeline-header-block">
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                }}
+              >
+                <h2 className="timeline-heading">
+                  {adaptive.weekdayName} Mission Timeline
+                </h2>
+                {Object.keys(state.customTimes).length > 0 && (
+                  <button
+                    className="btn-secondary btn-sm"
+                    onClick={() =>
+                      setState((prev) => ({ ...prev, customTimes: {} }))
+                    }
+                  >
+                    <RotateCcw size={14} /> Reset Times
+                  </button>
+                )}
               </div>
-              {Object.keys(state.customTimes).length > 0 && (
-                <button
-                  className="btn-secondary btn-sm"
-                  onClick={() =>
-                    setState((prev) => ({ ...prev, customTimes: {} }))
-                  }
-                >
-                  <RotateCcw size={13} /> Reset Times
-                </button>
-              )}
+
+              <div className="timeline-submeta">
+                <span>
+                  <strong>Day {dayNum}/60</strong> • Month {adaptive.monthNumber} Week{' '}
+                  {adaptive.weekNumber} •{' '}
+                  {state.mode === 'college' ? 'College Day' : 'Holiday Mode'}
+                </span>
+                <strong style={{ color: 'var(--emerald)' }}>
+                  {todayCompleted.length} Cleared ({progress.todayPct}% • +{progress.todayXp} XP)
+                </strong>
+              </div>
             </div>
 
             <div className="filter-pills">
@@ -1423,7 +1486,7 @@ export function App() {
                 <button
                   key={key}
                   className={
-                    questFilter === key ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'
+                    questFilter === key ? 'btn-primary' : 'btn-secondary'
                   }
                   onClick={() => setQuestFilter(key)}
                 >
@@ -1437,70 +1500,132 @@ export function App() {
                 const isDone = todayCompleted.includes(q.id);
                 const isNow = q.id === currentQuest.id;
                 const isEditing = editingQuestId === q.id;
+                const startMin = timeToMinutes(q.startTime);
+                const endMin = timeToMinutes(q.endTime);
+                const isEarlierUnchecked =
+                  !q.isSleepLock &&
+                  endMin > startMin &&
+                  endMin <= nowMinutes &&
+                  !isDone &&
+                  !isNow;
+                const tipOpen = Boolean(expandedTips[q.id]);
 
                 return (
-                  <div
+                  <article
                     key={q.id}
                     className={`quest-card ${isNow ? 'is-now' : ''} ${
                       isDone ? 'is-done' : ''
-                    } ${q.isCollegeLock ? 'is-college' : ''}`}
+                    } ${isEarlierUnchecked ? 'is-missed' : ''} ${
+                      q.isCollegeLock ? 'is-college' : ''
+                    }`}
                     style={{
-                      animationDelay: `${Math.min(idx * 25, 220)}ms`,
+                      animationDelay: `${Math.min(idx * 25, 200)}ms`,
                       borderColor: q.isAdaptiveInjected ? 'var(--amber)' : undefined,
                     }}
                   >
-                    <div className="quest-row">
-                      <div className="quest-body">
-                        <div className="quest-meta-row">
-                          <span className="quest-time">
-                            {isNow && <span className="live-dot" />}
-                            {formatTime12h(q.startTime)} – {formatTime12h(q.endTime)}
-                            {isNow && ' • LIVE'}
-                          </span>
-                          <span className="quest-xp-badge">
-                            +{q.xp} XP • {q.statBoost}
-                          </span>
-                        </div>
-                        <div className="quest-title">{q.title}</div>
-                        <p className="quest-sub">{q.subtitle}</p>
+                    <div className="quest-card-stack">
+                      {/* 1. TOP METADATA BADGES */}
+                      <div className="quest-meta-row">
+                        <span className="quest-time-badge">
+                          {isNow && <span className="live-dot" />}
+                          {formatTime12h(q.startTime)} – {formatTime12h(q.endTime)}
+                        </span>
+                        <span className="quest-xp-badge">
+                          +{q.xp} XP • {q.statBoost}
+                        </span>
+                        <span className="quest-cat-badge">
+                          {CATEGORY_LABELS[q.category]}
+                        </span>
+                        {isNow && (
+                          <span className="quest-status-badge live">LIVE NOW</span>
+                        )}
+                        {isDone && (
+                          <span className="quest-status-badge done">COMPLETED ✓</span>
+                        )}
+                        {isEarlierUnchecked && (
+                          <span className="quest-status-badge missed">EARLIER</span>
+                        )}
                       </div>
 
+                      {/* 2. PROMINENT MISSION TITLE */}
+                      <h3 className="quest-title">{q.title}</h3>
+
+                      {/* 3. READABLE FULL-WIDTH DESCRIPTION */}
+                      <p className="quest-sub">{q.subtitle}</p>
+
+                      {/* 4. READABLE STEP-BY-STEP INSTRUCTIONS */}
+                      <div className="mission-steps-wrap">
+                        <div className="mission-steps-title">
+                          Step-by-Step Instructions
+                        </div>
+                        <ol className="mission-steps-list">
+                          {q.steps.map((step, i) => (
+                            <li key={i} className="mission-step-item">
+                              <span className="mission-step-num">{i + 1}</span>
+                              <span>{step}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+
+                      {/* 5. EXPANDABLE WHY IT MATTERS */}
+                      {q.mentorTip && (
+                        <div>
+                          <button
+                            type="button"
+                            className="mission-why-toggle"
+                            onClick={() =>
+                              setExpandedTips((prev) => ({
+                                ...prev,
+                                [q.id]: !prev[q.id],
+                              }))
+                            }
+                          >
+                            {tipOpen ? 'Hide Mentor Note ▴' : 'Why this matters ▾'}
+                          </button>
+                          {tipOpen && (
+                            <div className="mentor-note">{q.mentorTip}</div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* 6. ACCESSIBLE 2-COL MOBILE ACTION GRID (FOCUS EMPHASIZED) */}
                       <div className="quest-actions">
                         <button
-                          className="btn-icon"
+                          className="btn-primary"
+                          title="Open Full-Screen Focus Lockdown"
+                          onClick={() => startFocusLock(q)}
+                        >
+                          <Shield size={16} /> Focus
+                        </button>
+                        <button
+                          className={`btn-secondary ${isDone ? 'btn-check-done' : ''}`}
+                          onClick={() => toggleQuestComplete(q.id)}
+                        >
+                          {isDone ? (
+                            <>
+                              <CheckCircle2 size={16} /> Done ✓
+                            </>
+                          ) : (
+                            <>
+                              <Circle size={16} /> Mark Done
+                            </>
+                          )}
+                        </button>
+                        <button
+                          className="btn-secondary"
+                          onClick={() => startTimer(q.title, q.timerMinutes, q.id)}
+                        >
+                          <Play size={15} /> Timer {q.timerMinutes}m
+                        </button>
+                        <button
+                          className="btn-secondary"
                           title="Edit start/end time"
                           onClick={() =>
                             isEditing ? setEditingQuestId(null) : openTimeEdit(q)
                           }
                         >
-                          <Edit3 size={15} />
-                        </button>
-                        <button
-                          className="btn-secondary btn-sm"
-                          title="Open Full-Screen Focus Lockdown"
-                          onClick={() => startFocusLock(q)}
-                        >
-                          <Shield size={14} /> Focus
-                        </button>
-                        <button
-                          className="btn-secondary btn-sm"
-                          onClick={() => startTimer(q.title, q.timerMinutes, q.id)}
-                        >
-                          <Play size={14} /> {q.timerMinutes}m
-                        </button>
-                        <button
-                          className={isDone ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
-                          onClick={() => toggleQuestComplete(q.id)}
-                        >
-                          {isDone ? (
-                            <>
-                              <CheckCircle2 size={14} /> Done
-                            </>
-                          ) : (
-                            <>
-                              <Circle size={14} /> Check
-                            </>
-                          )}
+                          <Edit3 size={15} /> {isEditing ? 'Close' : 'Edit Time'}
                         </button>
                       </div>
                     </div>
@@ -1508,32 +1633,33 @@ export function App() {
                     {isEditing && (
                       <div
                         style={{
-                          marginTop: 10,
-                          padding: 10,
-                          borderRadius: 10,
+                          marginTop: 12,
+                          padding: 12,
+                          borderRadius: 12,
                           background: 'var(--bg-card)',
+                          border: '1px solid var(--border-subtle)',
                           display: 'flex',
                           flexWrap: 'wrap',
-                          gap: 8,
+                          gap: 10,
                           alignItems: 'center',
                         }}
                       >
-                        <label style={{ fontSize: 12 }}>
+                        <label style={{ fontSize: 13.5, fontWeight: 700 }}>
                           Start:{' '}
                           <input
                             type="time"
                             className="input-field"
-                            style={{ width: 'auto', display: 'inline-block' }}
+                            style={{ width: 'auto', display: 'inline-block', marginLeft: 4 }}
                             value={editStart}
                             onChange={(e) => setEditStart(e.target.value)}
                           />
                         </label>
-                        <label style={{ fontSize: 12 }}>
+                        <label style={{ fontSize: 13.5, fontWeight: 700 }}>
                           End:{' '}
                           <input
                             type="time"
                             className="input-field"
-                            style={{ width: 'auto', display: 'inline-block' }}
+                            style={{ width: 'auto', display: 'inline-block', marginLeft: 4 }}
                             value={editEnd}
                             onChange={(e) => setEditEnd(e.target.value)}
                           />
@@ -1546,13 +1672,7 @@ export function App() {
                         </button>
                       </div>
                     )}
-
-                    <ul className="step-list">
-                      {q.steps.map((step, i) => (
-                        <li key={i}>{step}</li>
-                      ))}
-                    </ul>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -1565,7 +1685,7 @@ export function App() {
         <div key="tab-workout" className="panel-reveal">
           <section className="card character-banner">
             <img
-              src="/images/calisthenics-hero.jpg"
+              src="./images/calisthenics-hero.jpg"
               alt="Monarch Calisthenics Training"
               className="character-banner-bg"
               loading="lazy"
@@ -1837,32 +1957,44 @@ export function App() {
                       className={`quest-card ${checked ? 'is-done' : ''}`}
                       style={{ animationDelay: `${idx * 35}ms` }}
                     >
-                      <div className="quest-row">
-                        <div className="quest-body">
-                          <div className="quest-meta-row">
-                            <span className="quest-time">
-                              TARGET: {ex.target} {ex.restSeconds > 0 ? `• REST: ${ex.restSeconds}s` : ''}
+                      <div className="quest-card-stack">
+                        <div className="quest-meta-row">
+                          <span className="quest-time-badge">{ex.target}</span>
+                          {ex.restSeconds > 0 && (
+                            <span className="quest-cat-badge">
+                              REST {ex.restSeconds}s
                             </span>
-                          </div>
-                          <div className="quest-title">{ex.name}</div>
-                          <p className="quest-sub">{ex.focusCue}</p>
+                          )}
+                          {checked && (
+                            <span className="quest-status-badge done">DONE ✓</span>
+                          )}
                         </div>
-                        <div className="quest-actions" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+                        <h4 className="quest-title">{ex.name}</h4>
+                        <p className="quest-sub">{ex.focusCue}</p>
+                        <div className="quest-actions">
                           {ex.restSeconds > 0 && (
                             <button
-                              className="btn-secondary btn-sm"
+                              className="btn-secondary"
                               onClick={() =>
                                 startSecondsTimer(`Rest after ${ex.name}`, ex.restSeconds)
                               }
                             >
-                              <Clock size={13} /> {ex.restSeconds}s Rest
+                              <Clock size={15} /> {ex.restSeconds}s Rest
                             </button>
                           )}
                           <button
-                            className={checked ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
+                            className={`btn-secondary ${checked ? 'btn-check-done' : ''}`}
                             onClick={() => toggleWorkoutExercise(ex.id)}
                           >
-                            {checked ? 'Done ✓' : 'Mark Done'}
+                            {checked ? (
+                              <>
+                                <CheckCircle2 size={16} /> Done ✓
+                              </>
+                            ) : (
+                              <>
+                                <Circle size={16} /> Mark Done
+                              </>
+                            )}
                           </button>
                         </div>
                       </div>
@@ -1879,7 +2011,7 @@ export function App() {
 
           <section className="card character-banner">
             <img
-              src="/images/nutrition-fuel.jpg"
+              src="./images/nutrition-fuel.jpg"
               alt="Indian Home Recomposition Nutrition"
               className="character-banner-bg"
               loading="lazy"
@@ -1920,7 +2052,7 @@ export function App() {
           {/* WHITE ROOM STRATEGIST HERO BANNER */}
           <section className="card character-banner">
             <img
-              src="/images/white-room.jpg"
+              src="./images/white-room.jpg"
               alt="White Room Strategist Briefing"
               className="character-banner-bg"
               loading="lazy"
@@ -2164,7 +2296,7 @@ export function App() {
           {/* 60-DAY PROGRESSION GRID WITH SYSTEM GATE BANNER */}
           <section className="card character-banner">
             <img
-              src="/images/system-gate.jpg"
+              src="./images/system-gate.jpg"
               alt="60-Day Transformation Gate"
               className="character-banner-bg"
               loading="lazy"
@@ -2292,6 +2424,48 @@ export function App() {
               </div>
             </section>
           </div>
+
+          <section className="card">
+            <span className="pill emerald" style={{ marginBottom: 8 }}>
+              LIVE AUTO-UPDATES (NO APK REINSTALL NEEDED)
+            </span>
+            <h3 style={{ margin: '0 0 6px', fontSize: 18 }}>
+              App Version &amp; Over-The-Air Update Check
+            </h3>
+            <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--muted)' }}>
+              Running Version: <strong style={{ color: 'var(--cyan)' }}>{CURRENT_APP_VERSION}</strong> •
+              Once GitHub Pages is active on <code>SHYAM7870/ELEVATE</code>, every push updates your Vivo T3 automatically!
+            </p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                className="btn-primary btn-sm"
+                disabled={checkingUpdate}
+                onClick={async () => {
+                  setCheckingUpdate(true);
+                  const res = await checkForLiveUpdate();
+                  setCheckingUpdate(false);
+                  if (res.hasUpdate && res.latestVersion) {
+                    setUpdateAvailable(res.latestVersion);
+                    showToast(`NEW UPDATE READY: ${res.latestVersion}`);
+                  } else {
+                    showToast('YOU ARE ON THE LATEST VERSION');
+                  }
+                }}
+              >
+                <RotateCcw size={14} />{' '}
+                {checkingUpdate ? 'Checking...' : 'Check for Update'}
+              </button>
+              {updateAvailable && (
+                <button
+                  className="btn-secondary btn-sm"
+                  style={{ borderColor: 'var(--emerald)', color: 'var(--emerald)' }}
+                  onClick={() => applyLiveUpdateNow()}
+                >
+                  Install Update ({updateAvailable})
+                </button>
+              )}
+            </div>
+          </section>
 
           <section className="card">
             <span className="pill" style={{ marginBottom: 8 }}>

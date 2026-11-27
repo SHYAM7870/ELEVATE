@@ -5,7 +5,9 @@ const config: CapacitorConfig = {
   appName: 'THE SYSTEM',
   webDir: 'dist',
   server: {
+    url: 'https://shyam7870.github.io/ELEVATE/',
     androidScheme: 'https',
+    cleartext: false,
   },
   android: {
     backgroundColor: '#050811',

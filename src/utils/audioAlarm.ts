@@ -5,7 +5,7 @@ let activeObjectUrl: string | null = null;
 const DB_NAME = 'monarch_audio_db';
 const STORE_NAME = 'sounds';
 const CUSTOM_KEY = 'custom-alarm';
-export const BUILTIN_ALARM_PATH = '/audio/default-alarm.mpeg';
+export const BUILTIN_ALARM_PATH = './audio/default-alarm.mpeg';
 
 interface StoredSoundRecord {
   name: string;
@@ -208,7 +208,7 @@ export function sendSystemNotification(title: string, body: string): void {
     try {
       new Notification(title, {
         body,
-        icon: '/icon.svg',
+        icon: './icon.svg',
         tag: 'monarch-system-alert',
       });
     } catch {
@@ -217,7 +217,7 @@ export function sendSystemNotification(title: string, body: string): void {
           .then((reg) =>
             reg.showNotification(title, {
               body,
-              icon: '/icon.svg',
+              icon: './icon.svg',
               tag: 'monarch-system-alert',
             })
           )
